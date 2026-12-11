@@ -1,0 +1,23 @@
+<html><head><title>Shrikant Provision Store</title></head>
+<body style="font-family:sans-serif;text-align:center;background:#FFF8E1">
+<h1 style="color:green">SHRIKANT PROVISION STORE</h1>
+<h3>CHINCHWAD | Mob: 9922982098</h3>
+<p>Customer Name: <input type="text" placeholder="Nav taka"></p>
+<p>Item: <input type="text" id="item" placeholder="Batata"></p>
+<p>Rs: <input type="number" id="rs" placeholder="120"></p>
+<button onclick="add()" style="background:orange;padding:10px">ADD</button>
+<p id="list"></p>
+<h2 id="total">TOTAL: Rs 0</h2>
+<button onclick="alert('PDF Banvat Aahe...')">PDF BANVA</button>
+<button onclick="window.print()">PRINT KARA</button>
+<script>
+let t=0;
+function add(){
+let r=document.getElementById('rs').value;
+let it=document.getElementById('item').value;
+t=t+Number(r);
+document.getElementById('list').innerHTML+=it+' - Rs '+r+'<br>';
+document.getElementById('total').innerHTML='TOTAL: Rs '+t;
+}
+</script>
+</body></html>
