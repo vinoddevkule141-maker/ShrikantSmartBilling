@@ -1,23 +1,105 @@
-<html><head><title>Shrikant Provision Store</title></head>
-<body style="font-family:sans-serif;text-align:center;background:#FFF8E1">
-<h1 style="color:green">SHRIKANT PROVISION STORE</h1>
-<h3>CHINCHWAD | Mob: 9922982098</h3>
-<p>Customer Name: <input type="text" placeholder="Nav taka"></p>
-<p>Item: <input type="text" id="item" placeholder="Batata"></p>
-<p>Rs: <input type="number" id="rs" placeholder="120"></p>
-<button onclick="add()" style="background:orange;padding:10px">ADD</button>
-<p id="list"></p>
-<h2 id="total">TOTAL: Rs 0</h2>
-<button onclick="alert('PDF Banvat Aahe...')">PDF BANVA</button>
-<button onclick="window.print()">PRINT KARA</button>
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHRIKANT PROVISION STORE</title>
+<style>
+body{font-family:Arial,sans-serif;background:#fff8e1;margin:0;padding:10px}
+h2{text-align:center;color:#6a1b9a;margin:5px}
+p{text-align:center;margin:2px;font-weight:bold}
+.box{background:#fff;border:2px solid #6a1b9a;border-radius:10px;padding:10px;margin-top:10px}
+input{width:95%;padding:10px;margin:5px 0;font-size:16px;border:1px solid #ccc;border-radius:8px}
+button{padding:12px;width:100%;font-size:17px;border:none;border-radius:8px;margin-top:5px;cursor:pointer}
+.mic{background:#ff5722;color:#fff}
+.add{background:#2e7d32;color:#fff}
+.print{background:#1565c0;color:#fff}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #999;padding:6px;text-align:center;font-size:15px}
+.total{font-size:22px;text-align:right;font-weight:bold;margin-top:10px}
+.footer{text-align:center;color:#6a1b9a;font-weight:bold;margin-top:15px}
+@media print{ .no-print{display:none !important} input{border:none} body{background:#fff} }
+</style>
+</head>
+<body>
+<h2>SHRIKANT PROVISION STORE</h2>
+<p>CHINCHWAD | Mob: 9922982098</p>
+
+<div class="box no-print">
+<b>🎤 बोलून लिहा - उदा. बासमती 30 रुपये पावशेर</b><br>
+<input id="voiceBox" placeholder="[ येथे बोललेले शब्द येतील ]">
+<button class="mic" onclick="startVoice()">🎤 बोला - माईक दाबा</button>
+<button class="add" onclick="addFromVoice()">➕ बिलात टाका</button>
+<p style="font-size:13px;color:#555">पावशेर=250g, तीन पावशेर=750g, अर्धा किलो=500g, पाऊण किलो=750g</p>
+</div>
+
+<div class="box">
+<table>
+<tr><th>वस्तू</th><th>भाव</th><th>नग / वजन</th><th>उत्तर</th></tr>
+<tbody id="bill"></tbody>
+</table>
+<div class="total">एकूण : ₹ <span id="grand">0</span></div>
+<button class="print no-print" onclick="window.print()">🖨️ प्रिंट / PDF - बॉक्स दिसणार नाही</button>
+<button class="no-print" style="background:#c62828;color:#fff" onclick="location.reload()">🗑️ नवीन बिल</button>
+</div>
+<div class="footer">Guruanna Samarpit | Created by Meta</div>
+
 <script>
-let t=0;
-function add(){
-let r=document.getElementById('rs').value;
-let it=document.getElementById('item').value;
-t=t+Number(r);
-document.getElementById('list').innerHTML+=it+' - Rs '+r+'<br>';
-document.getElementById('total').innerHTML='TOTAL: Rs '+t;
+let total=0;
+function startVoice(){
+  let r=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+  r.lang='mr-IN'; r.interimResults=false;
+  r.onresult=function(e){
+    document.getElementById('voiceBox').value=e.results[0][0].transcript;
+  };
+  r.start();
+}
+function parseQty(text){
+  text=text.toLowerCase();
+  if(text.includes('तीन पावशेर')||text.includes('तीन पाव शेर')) return {label:'तीन पावशेर (750g)',kg:0.75,isSmall:true};
+  if(text.includes('पावशेर')||text.includes('पाव शेर')) return {label:'पावशेर (250g)',kg:0.25,isSmall:true};
+  if(text.includes('अर्धा किलो')||text.includes('अर्धा')) return {label:'अर्धा किलो (500g)',kg:0.5,isSmall:true};
+  if(text.includes('पाऊण किलो')||text.includes('पावण')) return {label:'पाऊण किलो (750g)',kg:0.75,isSmall:true};
+  let m=text.match(/(\d+)\s*(किलो|kg|ग्राम|gram|g)/);
+  if(m){ let v=parseFloat(m[1]); if(m[2].includes('ग्राम')||m[2]=='g'||m[2]=='gram') return {label:v+' ग्राम',kg:v/1000,isSmall:v<1000}; return {label:v+' किलो',kg:v,isSmall:false}; }
+  return {label:'1 नग',kg:1,isSmall:false};
+}
+function addFromVoice(){
+  let txt=document.getElementById('voiceBox').value.trim();
+  if(!txt) return alert('आधी बोला सर!');
+  // भाव काढा - पहिला नंबर
+  let nums=txt.match(/\d+/g);
+  if(!nums) return alert('भाव बोला सर - उदा. बासमती 100 रुपये 5 किलो');
+  let price=parseFloat(nums[0]);
+  let qty=parseQty(txt);
+  // वस्तूचे नाव - नंबर आधीचा शब्द
+  let name=txt.split(/[0-9]/)[0].trim() || 'वस्तू';
+  // हिशोब : 1 किलो खाली असेल आणि भाव सांगितला असेल तर तोच भाव = उत्तर
+  // 1 किलो वर असेल तर भाव * किलो
+  let ans;
+  if(qty.isSmall){
+    // पावशेर साठी सांगितलेला भाव हाच उत्तर - किलो मध्ये रुपांतर नाही
+    ans=price;
+  } else {
+    ans=price*qty.kg;
+  }
+  // जर 2 नंबर असतील - उदा. 100 रुपये 5 किलो -> पहिला भाव, दुसरा किलो
+  if(nums.length>=2 && !qty.isSmall){
+    // दुसरा नंबर किलो आहे
+    let kg2=parseFloat(nums[1]);
+    qty.label=kg2+' किलो'; qty.kg=kg2;
+    ans=price*kg2;
+  }
+  total+=ans;
+  let tr=document.createElement('tr');
+  tr.innerHTML=`<td>${name}<br><small>[ ${txt} ]</small></td><td>₹${price}</td><td>${qty.label}</td><td>₹${ans}</td>`;
+  document.getElementById('bill').appendChild(tr);
+  document.getElementById('grand').innerText=total;
+  document.getElementById('voiceBox').value='';
+  // बोलून सांगणे
+  let u=new SpeechSynthesisUtterance(name+' '+ans+' रुपये');
+  u.lang='mr-IN'; speechSynthesis.speak(u);
 }
 </script>
-<p style="color:purple"><b>Guruanna Samarpit | Created by Meta</b></p></body></html>
+</body>
+</html>
